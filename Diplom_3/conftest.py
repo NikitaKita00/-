@@ -1,0 +1,38 @@
+import pytest
+from selenium import webdriver
+from data import USER_LOGIN, USER_PASSWORD
+from pages.login_page import LoginPage
+
+
+@pytest.fixture(scope="function", params=["chrome", "firefox"])
+def driver(request):
+    if request.param == "chrome":
+        from selenium.webdriver.chrome.options import Options
+        chrome_options = Options()
+        chrome_options.add_argument("--disable-extensions")
+        chrome_options.add_argument("--disable-plugins")
+        chrome_options.add_argument("--disable-dev-shm-usage")
+        chrome_options.add_argument("--no-sandbox")
+        chrome_options.add_experimental_option("excludeSwitches", ["enable-automation"])
+        chrome_options.add_experimental_option('useAutomationExtension', False)
+        driver = webdriver.Chrome(options=chrome_options)
+    elif request.param == "firefox":
+        from selenium.webdriver.firefox.options import Options
+        firefox_options = Options()
+        firefox_options.add_argument("--disable-blink-features=AutomationControlled")
+        driver = webdriver.Firefox(options=firefox_options)
+    else:
+        raise ValueError(f"Unsupported browser: {request.param}")
+    
+    driver.maximize_window()
+    driver.implicitly_wait(1) 
+    yield driver
+    driver.quit()
+
+
+@pytest.fixture(scope="function")
+def logged_in_driver(driver):
+    login_page = LoginPage(driver)
+    login_page.open()
+    login_page.login(USER_LOGIN, USER_PASSWORD)
+    return driver
